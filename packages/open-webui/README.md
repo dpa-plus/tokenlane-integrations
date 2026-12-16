@@ -42,7 +42,7 @@ The Pipe sends messages and selected chat parameters to **https://api.tokenlane.
 
 - **No model appears** — Check that the Function is enabled and accessible to the user. If public discovery fails, set explicit model IDs in MODELS and refresh the list.
 - **401 or 402** — Verify the key mode, key, workspace balance and spending limits.
-- **403 or 404** — Check the model, allowed providers and routing requirements. Avoid weakening workspace restrictions to make a test pass.
+- **403 or 404** — Check the model, allowed providers and routing requirements. For aliases, compare the [catalog](https://api.tokenlane.de/v1/models) field `canonical_slug` with the key's allowlist. The underlying revision may require explicit permission. Choose an allowed model or ask your administrator.
 - **Remove** — Choose another model, disable and delete the Function, refresh the model list, and revoke any key dedicated to this installation.
 
 ## Local checks

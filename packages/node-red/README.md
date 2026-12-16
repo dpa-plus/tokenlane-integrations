@@ -58,6 +58,11 @@ Under **Routing and data policies**, choose a preference for price, latency or t
 
 Connect a **Catch** node for errors. Invalid input, incomplete responses and timeouts do not go to either normal output. A 401 indicates a credential problem. For 402 check balance and limits. For 403 or 404 check the model, key permissions and available routes. This module does not retry failed calls.
 
+### When a model is listed but a call fails
+
+- **Chat aliases** — If an API key uses an allowlist, check the selected model's `canonical_slug` in the [public catalog](https://api.tokenlane.de/v1/models). An alias by itself may not grant access to the underlying model. Ask the workspace owner to approve the exact revision or choose an already permitted model.
+- **Transcription budgets** — If the automatic pool cannot reserve enough credit, try an allowed fixed model with per-second pricing, such as `openai/whisper-large-v3-turbo`. Check the recording length and price before retrying.
+
 ## Development
 
 Run **npm test** for the offline tests. To test the packaged files, use **npm pack**, install the resulting archive in a clean Node-RED user directory and restart. To remove the package, remove the nodes and unused account configuration from your flows, deploy, uninstall the package in the palette manager and revoke any dedicated key.
