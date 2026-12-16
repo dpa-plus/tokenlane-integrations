@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="376" viewBox="0 0 1280 376" role="img" aria-labelledby="title description">
+  <title id="title">Tokenlane integrations</title>
+  <desc id="description">A chat bubble and a workflow connect through Tokenlane.</desc>
+  <defs>
+    <linearGradient id="slate" x2="0.88" y2="1">
+      <stop stop-color="#203d4e"/><stop offset="1" stop-color="#0d212b"/>
+    </linearGradient>
+    <linearGradient id="tile" x2=".95" y2="1">
+      <stop stop-color="#406479"/><stop offset=".7" stop-color="#183448"/><stop offset="1" stop-color="#132c3b"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#476b7e"/><stop offset=".49" stop-color="#9ab4c2"/><stop offset=".5" stop-color="#7797aa"/><stop offset="1" stop-color="#2a4c60"/>
+    </linearGradient>
+    <linearGradient id="amber">
+      <stop stop-color="#b44415"/><stop offset=".42" stop-color="#ff974b"/><stop offset=".56" stop-color="#ff6918"/><stop offset="1" stop-color="#df4c00"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#4a7993" stop-opacity=".8"/><stop offset="1" stop-color="#2f5871" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="46" height="26">
+      <path d="M0 0 46 26M46 0 0 26" stroke="#698fa7" stroke-opacity=".16" stroke-width=".7"/>
+      <circle cx="23" cy="13" r="1" fill="#b3d2e0" opacity=".3"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".4" stop-color="white"/></linearGradient>
+    <mask id="gridmask"><rect x="520" width="760" height="376" fill="url(#fade)"/></mask>
+    <clipPath id="frame"><rect x="1" y="1" width="1278" height="374" rx="26"/></clipPath>
+    <filter id="glow" x="-.35" y="-.45" width="1.7" height="1.9"><feGaussianBlur stdDeviation="10"/></filter>
+    <path id="plate" d="M-148 12Q-169 0-148-12L-21-85Q0-97 21-85L148-12Q169 0 148 12L21 85Q0 97-21 85Z"/>
+    <path id="paths" d="M570 273 732 181Q745 173 759 181L785 196Q798 203 814 195L961 110M1040 254 1109 294Q1124 302 1136 295L1302 200"/>
+    <g id="mark" fill="#d9e8ef">
+      <path d="M112 219.333333 L175 198.333333 C184 195.333333 192 201.1 192 210.5 L192 280 C 192 286.627417 197.372583 291.104225 204 292.333333 L 260 302.666667 C 266.627417 303.889345 272 307.232583 272 313.86 L 272 329 C 272 335.627417 268.627417 339.232583 262.888 342.546 L 200 378.854 C 190.100505 384.569476 181.899495 384.569476 172 378.854 L 126 352.296 C 116.627417 346.884272 112 338.201 112 327.377 L 112 219.333333 Z"/>
+      <path d="M 192 49 L 192 146.666667 C 192.000000 173.176335 170.509668 201.830111 144 210.666667 L 44 244 C 37.372583 246.209139 32 242.627417 32 236 L 32 192 C 32 178.745166 42.745166 164.418278 56 160 L 112 141.333333 L 112 90.574374 C 112 84.858124 115.049583 79.576499 120 76.718 L 180 42.076984 C 185.333333 38.997783 192 42.841597 192 49 Z"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="376" fill="url(#slate)"/>
+    <ellipse cx="997" cy="96" rx="436" ry="298" fill="url(#light)"/>
+    <rect x="520" width="760" height="376" mask="url(#gridmask)" fill="url(#grid)"/>
+    <g fill="none" stroke="#93b9cc" opacity=".32">
+      <use href="#paths" y="-25"/><use href="#paths" y="24"/><use href="#paths" y="46"/>
+    </g>
+    <use href="#paths" fill="none" stroke="#ff6e1d" stroke-width="8" filter="url(#glow)"/>
+    <use href="#paths" fill="none" stroke="#fc833e" stroke-width="2"/>
+    <g fill="#ffb16e"><circle cx="706" cy="196" r="4"/><circle cx="1200" cy="258" r="4"/></g>
+    <g transform="translate(986 128)">
+      <use href="#plate" y="115" fill="#000e17" opacity=".75" filter="url(#glow)"/>
+      <use href="#plate" y="100" fill="url(#edge)"/>
+      <use href="#plate" y="91" fill="url(#tile)" stroke="#7195a8" stroke-width="2"/>
+      <use href="#plate" y="81" fill="#0c202a"/>
+      <use href="#plate" y="65" fill="#fc651b" filter="url(#glow)"/>
+      <use href="#plate" y="65" fill="url(#amber)"/>
+      <use href="#plate" y="54" fill="url(#tile)" stroke="#f39158" stroke-width="1.5"/>
+      <use href="#plate" y="41" fill="#0c2232"/>
+      <use href="#plate" y="22" fill="url(#edge)"/>
+      <use href="#plate" y="12" fill="url(#tile)" stroke="#172c3b" stroke-width="3"/>
+      <use href="#plate" fill="url(#tile)" stroke="#9ebdce" stroke-width="2"/>
+      <g transform="matrix(.96 .54 -.96 .54 0 0)" fill="none" stroke="#f2f9fb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M-45 0H-19Q-7 0-7-13V-28Q-7-37 5-37H30M-7-4V28Q-7 37 5 37H30"/>
+        <circle cx="43" cy="-37" r="12"/><circle cx="43" cy="37" r="12"/>
+        <rect x="-68" y="-13" width="26" height="26" rx="7" stroke="#ff7c29"/>
+      </g>
+    </g>
+    <g transform="translate(790 96)">
+      <circle r="49" fill="#0c202c" stroke="#65899f" stroke-width="1.5"/>
+      <circle r="42" fill="url(#tile)"/>
+      <g transform="translate(-24 -24) scale(2)" fill="none" stroke="#dfedf4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-6l-6 4v-4a4 4 0 0 1-2-4V7a4 4 0 0 1 4-4Z"/><path d="M8 9h8m-8 4h5"/>
+      </g>
+    </g>
+    <use href="#mark" transform="translate(54 54) scale(.14)"/>
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text x="115" y="96" font-size="35" font-weight="bold" letter-spacing="-1" fill="#d9e8ef">Tokenlane</text>
+      <text x="61" y="222" font-size="86" font-weight="bold" letter-spacing="-3.3" fill="#fcfbf8">Integrations</text>
+      <text x="65" y="286" font-size="29" fill="#bfd1dd">Team chat and workflow automation</text>
+    </g>
+  </g>
+  <rect x="1" y="1" width="1278" height="374" rx="26" stroke="#355264" stroke-width="2" fill="none"/>
+</svg>

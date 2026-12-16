@@ -1,0 +1,185 @@
+[
+  {
+    "id": "be00000000000000",
+    "type": "tab",
+    "label": "Review a shift report",
+    "disabled": false,
+    "info": "Synthetic data. Add a dedicated Tokenlane inference credential. A run uses two billed API calls."
+  },
+  {
+    "id": "be00000000000001",
+    "type": "comment",
+    "z": "be00000000000000",
+    "x": 245,
+    "y": 60,
+    "name": "1. Select the same Tokenlane account on both blue nodes",
+    "wires": [],
+    "info": "Install @tokenlane/node-red. Use a limited inference key. The detector sees the original note. No external systems are changed."
+  },
+  {
+    "id": "be00000000000002",
+    "type": "inject",
+    "z": "be00000000000000",
+    "x": 150,
+    "y": 150,
+    "name": "Test a shift note",
+    "wires": [
+      [
+        "be00000000000003"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "work-order-704",
+    "payload": "The cooling pump bearing is making a grinding sound. Contact lena@example.invalid for the maintenance log.",
+    "payloadType": "str"
+  },
+  {
+    "id": "be00000000000003",
+    "type": "tokenlane",
+    "z": "be00000000000000",
+    "x": 360,
+    "y": 150,
+    "name": "Mask contact details",
+    "wires": [
+      [
+        "be00000000000004"
+      ]
+    ],
+    "account": "",
+    "operation": "redact",
+    "model": "grunden/gliner-multi-pii",
+    "requireMatch": true,
+    "sort": "auto",
+    "noFallback": false,
+    "zdr": false,
+    "noTrain": false,
+    "format": "wav",
+    "topN": 3,
+    "language": "",
+    "maxTokens": "",
+    "instructions": ""
+  },
+  {
+    "id": "be00000000000004",
+    "type": "tokenlane-decision",
+    "z": "be00000000000000",
+    "x": 590,
+    "y": 150,
+    "name": "Choose review team",
+    "wires": [
+      [
+        "be00000000000005"
+      ],
+      [
+        "be00000000000006"
+      ]
+    ],
+    "account": "",
+    "model": "tokenlane/decisions",
+    "instructions": "Which team should review this shift note?",
+    "threshold": 0.8,
+    "sort": "auto",
+    "noFallback": false,
+    "zdr": false,
+    "noTrain": false,
+    "categories": [
+      {
+        "label": "maintenance",
+        "meaning": "Equipment fault or repair request"
+      },
+      {
+        "label": "inventory",
+        "meaning": "Parts availability or stock requests"
+      },
+      {
+        "label": "other",
+        "meaning": "Unclear or unrelated notes"
+      }
+    ]
+  },
+  {
+    "id": "be00000000000005",
+    "type": "debug",
+    "z": "be00000000000000",
+    "x": 825,
+    "y": 105,
+    "name": "Suggested queue",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "be00000000000006",
+    "type": "debug",
+    "z": "be00000000000000",
+    "x": 825,
+    "y": 195,
+    "name": "Review manually",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "be00000000000007",
+    "type": "comment",
+    "z": "be00000000000000",
+    "x": 755,
+    "y": 60,
+    "name": "2. Inspect the decision in Debug",
+    "wires": [],
+    "info": "Expected category: maintenance. Raise the threshold to send more notes for review. Review all consequential actions manually."
+  },
+  {
+    "id": "be00000000000008",
+    "type": "catch",
+    "z": "be00000000000000",
+    "x": 365,
+    "y": 260,
+    "name": "Handle errors locally",
+    "wires": [
+      [
+        "be00000000000009"
+      ]
+    ],
+    "scope": [
+      "be00000000000003",
+      "be00000000000004"
+    ],
+    "uncaught": false
+  },
+  {
+    "id": "be00000000000009",
+    "type": "debug",
+    "z": "be00000000000000",
+    "x": 590,
+    "y": 260,
+    "name": "Error reason only",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error.message",
+    "targetType": "msg"
+  }
+]

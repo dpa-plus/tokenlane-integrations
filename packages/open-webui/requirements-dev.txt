@@ -1,0 +1,4 @@
+# The runtime already supplies these packages. Only install for isolated tests.
+httpx==0.28.1
+pydantic==2.13.4
+starlette==1.10.0

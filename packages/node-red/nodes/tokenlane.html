@@ -1,0 +1,535 @@
+<script type="text/javascript">
+(function () {
+  const operations = {
+    chat: ['Chat', 'tokenlane/allround', 'Send one text message. Returns the complete answer.'],
+    redact: [
+      'Redact contacts',
+      'grunden/gliner-multi-pii',
+      'Send text to a detector and return the masked text. Verify the result before sharing.',
+    ],
+    ocr: [
+      'Read PDF',
+      'tokenlane/ocr',
+      'Pass a PDF Buffer from a File In node. Returns Markdown, with a blank line between pages.',
+    ],
+    transcribe: [
+      'Transcribe audio',
+      'tokenlane/transcribe',
+      'Pass an audio Buffer. The selected format must match the file.',
+    ],
+    embed: [
+      'Embed text',
+      'baai/bge-m3',
+      'Turn one text into a numeric vector. Use the same model for documents and queries.',
+    ],
+    rerank: [
+      'Rerank documents',
+      'baai/bge-reranker-v2-m3',
+      'Pass an object with query and documents. Returns the highest scoring passages.',
+    ],
+    decide: [
+      'Decision',
+      'tokenlane/decisions',
+      'Classify text with a typed choice. Use the second output to review uncertain results.',
+    ],
+  };
+
+  function editor(node, fixed) {
+    const input = $('#node-input-model');
+    const selector = $('#tokenlane-catalog');
+    const status = $('#tokenlane-model-status');
+    const operation = $('#node-input-operation');
+    const choices = Object.create(null);
+    let current = fixed || node.operation || 'chat';
+    choices[current] = node.model || operations[current][1];
+    let catalog = {};
+    function display() {
+      const rows = catalog[current] || [];
+      selector.empty();
+      for (const row of rows) {
+        selector.append(
+          $('<option>')
+            .val(row.id)
+            .text(row.name === row.id ? row.id : row.name + ' · ' + row.id),
+        );
+      }
+      selector.append($('<option>').val('').text('Enter model ID…'));
+      const listed = rows.some((row) => row.id === input.val());
+      selector.val(listed ? input.val() : '');
+      $('#tokenlane-id-row').toggle(!listed);
+      if (rows.length) status.text(rows.length + ' public models. Key permissions still apply.');
+      else if (Object.keys(catalog).length) status.text('No public matches. Enter a model ID.');
+    }
+    function change() {
+      choices[current] = input.val() || choices[current];
+      current = fixed || operation.val() || 'chat';
+      input.val(choices[current] || operations[current][1]).trigger('change');
+      $('#tokenlane-hint').text(operations[current][2]);
+      input.closest('form').find('.tl-when').each(function () {
+        $(this).toggle($(this).attr('data-show').split(' ').includes(current));
+      });
+      display();
+    }
+    selector.on('change', function () {
+      const id = $(this).val();
+      $('#tokenlane-id-row').toggle(!id);
+      if (id) input.val(id).trigger('change');
+      else input.trigger('focus').trigger('select');
+    });
+    operation.on('change', change);
+    change();
+    $.getJSON('tokenlane/models')
+      .done(function (data) {
+        if (!selector[0]?.isConnected) return;
+        catalog = data;
+        display();
+      })
+      .fail(function () {
+        status.text('Catalog unavailable. Enter a model ID manually.');
+      });
+  }
+
+  function defaults() {
+    return {
+      name: { value: '' },
+      account: { type: 'tokenlane-account', required: true },
+      model: { value: '', required: true, validate: (v) => typeof v === 'string' && /^\S+$/.test(v) },
+      instructions: { value: '' },
+      sort: { value: 'auto' },
+      noFallback: { value: false },
+      zdr: { value: false },
+      noTrain: { value: false },
+    };
+  }
+
+  RED.nodes.registerType('tokenlane-account', {
+    category: 'config',
+    paletteLabel: 'Tokenlane account',
+    defaults: { name: { value: '', required: true } },
+    credentials: { apiKey: { type: 'password', required: true } },
+    label: function () {
+      return this.name || 'Tokenlane account';
+    },
+  });
+  RED.nodes.registerType('tokenlane', {
+    category: 'Tokenlane',
+    color: '#B5D2E0',
+    icon: 'tokenlane.svg',
+    defaults: Object.assign(defaults(), {
+      operation: { value: 'chat', required: true },
+      maxTokens: {
+        value: '',
+        validate: (v) => v === '' || (Number.isSafeInteger(Number(v)) && Number(v) > 0),
+      },
+      format: { value: 'wav' },
+      language: { value: '' },
+      topN: { value: 3, validate: (v) => Number.isSafeInteger(Number(v)) && Number(v) > 0 },
+      requireMatch: { value: true },
+    }),
+    inputs: 1,
+    outputs: 1,
+    paletteLabel: 'Tokenlane AI',
+    label: function () {
+      return this.name || (operations[this.operation] || operations.chat)[0];
+    },
+    oneditprepare: function () {
+      editor(this);
+    },
+  });
+
+  const standardCategories = [
+    { label: 'maintenance', meaning: 'Equipment faults, repairs and inspections' },
+    { label: 'inventory', meaning: 'Parts availability or stock requests' },
+    { label: 'other', meaning: 'Unclear or unrelated notes' },
+  ];
+  RED.nodes.registerType('tokenlane-decision', {
+    category: 'Tokenlane',
+    color: '#B5D2E0',
+    icon: 'tokenlane.svg',
+    defaults: Object.assign(defaults(), {
+      instructions: { value: 'Which team should review this note?', required: true },
+      threshold: {
+        value: 0.8,
+        validate: (v) => String(v).trim() !== '' && Number(v) >= 0 && Number(v) <= 1,
+      },
+      categories: {
+        value: standardCategories,
+        validate: function (rows) {
+          return (
+            Array.isArray(rows) &&
+            rows.length >= 2 &&
+            rows.length <= 255 &&
+            rows.every(
+              (r) =>
+                r &&
+                typeof r.label === 'string' &&
+                /^[A-Za-z][A-Za-z0-9_]*$/.test(r.label) &&
+                typeof r.meaning === 'string' &&
+                r.meaning.trim(),
+            ) &&
+            new Set(rows.map((r) => r.label)).size === rows.length
+          );
+        },
+      },
+    }),
+    inputs: 1,
+    outputs: 2,
+    outputLabels: ['At or above threshold', 'Manual review'],
+    paletteLabel: 'Tokenlane decision',
+    label: function () {
+      return this.name || 'Tokenlane decision';
+    },
+    oneditprepare: function () {
+      editor(this, 'decide');
+      const list = $('#tokenlane-choices').editableList({
+        height: 184,
+        removable: true,
+        sortable: true,
+        addItem: function (container, index, item) {
+          const row = $('<div>').css({ display: 'flex', gap: '6px' }).appendTo(container);
+          $('<input>', { class: 'tl-label', placeholder: 'Queue ID', 'aria-label': 'Queue ID' })
+            .css('width', '35%')
+            .val(item.label || '')
+            .appendTo(row);
+          $('<input>', {
+            class: 'tl-meaning',
+            placeholder: 'When to choose it',
+            'aria-label': 'When to choose it',
+          })
+            .css('width', '65%')
+            .val(item.meaning || '')
+            .appendTo(row);
+        },
+      });
+      for (const entry of this.categories || standardCategories) list.editableList('addItem', entry);
+    },
+    oneditsave: function () {
+      const categories = [];
+      $('#tokenlane-choices')
+        .editableList('items')
+        .each(function () {
+          categories.push({
+            label: $(this).find('.tl-label').val().trim(),
+            meaning: $(this).find('.tl-meaning').val().trim(),
+          });
+        });
+      this.categories = categories;
+    },
+  });
+})();
+</script>
+
+<script type="text/html" data-template-name="tokenlane-account">
+<div class="form-row">
+  <label for="node-config-input-name">Name</label>
+  <input id="node-config-input-name" type="text" placeholder="Operations team" />
+</div>
+<div class="form-row">
+  <label for="node-config-input-apiKey">API key</label>
+  <input id="node-config-input-apiKey" type="password" autocomplete="new-password" />
+</div>
+<div class="form-tips">
+  Create a dedicated
+  <a href="https://tokenlane.de/keys" target="_blank" rel="noopener noreferrer">inference key</a>
+  with a spending limit. Model calls are billed to that workspace.
+</div>
+</script>
+
+<script type="text/html" data-template-name="tokenlane">
+<div class="form-row">
+  <label for="node-input-name">Name</label>
+  <input id="node-input-name" type="text" placeholder="Optional" />
+</div>
+<div class="form-row">
+  <label for="node-input-account">Account</label>
+  <input id="node-input-account" type="text" />
+</div>
+<div class="form-row">
+  <label for="node-input-operation">Operation</label>
+  <select id="node-input-operation" style="width: 70%">
+    <option value="chat">Chat</option>
+    <option value="redact">Redact contacts</option>
+    <option value="ocr">Read PDF</option>
+    <option value="transcribe">Transcribe audio</option>
+    <option value="embed">Embed text</option>
+    <option value="rerank">Rerank documents</option>
+  </select>
+</div>
+<div class="form-row">
+  <label for="tokenlane-catalog">Model</label>
+  <select id="tokenlane-catalog" style="width: 70%"></select>
+</div>
+<div class="form-row" id="tokenlane-id-row">
+  <label for="node-input-model">Model ID</label>
+  <input id="node-input-model" type="text" spellcheck="false" />
+</div>
+<div class="form-row">
+  <small id="tokenlane-model-status" role="status">Loading public models…</small>
+</div>
+<div class="form-row" id="tokenlane-hint"></div>
+<div class="tl-when" data-show="chat">
+  <div class="form-row">
+    <label for="node-input-instructions">Instruction</label>
+    <input id="node-input-instructions" type="text" placeholder="Optional system message" />
+  </div>
+  <div class="form-row">
+    <label for="node-input-maxTokens">Max tokens</label>
+    <input id="node-input-maxTokens" type="text" placeholder="Model default" />
+  </div>
+</div>
+<div class="tl-when" data-show="transcribe">
+  <div class="form-row">
+    <label for="node-input-format">Format</label>
+    <select id="node-input-format">
+      <option value="wav">WAV</option>
+      <option value="mp3">MP3</option>
+      <option value="m4a">M4A</option>
+      <option value="flac">FLAC</option>
+      <option value="ogg">OGG</option>
+      <option value="webm">WEBM</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label for="node-input-language">Language</label>
+    <input id="node-input-language" type="text" placeholder="Auto-detect, or enter e.g. de" />
+  </div>
+</div>
+<div class="tl-when" data-show="redact">
+  <div class="form-row">
+    <label style="width: auto" for="node-input-requireMatch">
+      <input type="checkbox" id="node-input-requireMatch" style="width: auto; margin: 0 6px 0 0" />
+      Stop if no match was found or an @ remains
+    </label>
+  </div>
+</div>
+<div class="tl-when" data-show="rerank">
+  <div class="form-row">
+    <label for="node-input-topN">Top N</label>
+    <input id="node-input-topN" type="text" />
+  </div>
+</div>
+<details>
+  <summary style="cursor: pointer; margin: 14px 0">Routing and data policies</summary>
+  <div class="form-row">
+    <label for="node-input-sort">Prefer</label>
+    <select id="node-input-sort" style="width: 70%">
+      <option value="auto">Gateway default</option>
+      <option value="price">Lowest price</option>
+      <option value="latency">Lowest latency</option>
+      <option value="throughput">Highest throughput</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label style="width: auto" for="node-input-noFallback">
+      <input type="checkbox" id="node-input-noFallback" style="width: auto; margin: 0 6px 0 0" />
+      Disable provider fallbacks
+    </label>
+  </div>
+  <div class="form-row">
+    <label style="width: auto" for="node-input-zdr">
+      <input type="checkbox" id="node-input-zdr" style="width: auto; margin: 0 6px 0 0" />
+      Require zero provider retention
+    </label>
+  </div>
+  <div class="form-row">
+    <label style="width: auto" for="node-input-noTrain">
+      <input type="checkbox" id="node-input-noTrain" style="width: auto; margin: 0 6px 0 0" />
+      Exclude training on request data
+    </label>
+  </div>
+  <div class="form-tips">
+    Set mandatory limits on the key or workspace. Requests fail if no route meets all rules.
+  </div>
+</details>
+</script>
+
+<script type="text/html" data-template-name="tokenlane-decision">
+<div class="form-row">
+  <label for="node-input-name">Name</label>
+  <input id="node-input-name" type="text" placeholder="Optional" />
+</div>
+<div class="form-row">
+  <label for="node-input-account">Account</label>
+  <input id="node-input-account" type="text" />
+</div>
+<div class="form-row">
+  <label for="tokenlane-catalog">Model</label>
+  <select id="tokenlane-catalog" style="width: 70%"></select>
+</div>
+<div class="form-row" id="tokenlane-id-row">
+  <label for="node-input-model">Model ID</label>
+  <input id="node-input-model" type="text" spellcheck="false" />
+</div>
+<div class="form-row">
+  <small id="tokenlane-model-status" role="status">Loading public models…</small>
+</div>
+<div class="form-row" id="tokenlane-hint"></div>
+<div class="form-row">
+  <label for="node-input-instructions">Question</label>
+  <input id="node-input-instructions" type="text" />
+</div>
+<div class="form-row">
+  <strong>Categories</strong>
+  · Add at least two unique IDs and describe each one.
+</div>
+<div class="form-row"><ol id="tokenlane-choices"></ol></div>
+<div class="form-row">
+  <label for="node-input-threshold">Threshold</label>
+  <input id="node-input-threshold" type="number" step="0.01" min="0" max="1" style="width: 100px" />
+  <small>0–1 · lower scores go to review</small>
+</div>
+<details>
+  <summary style="cursor: pointer; margin: 14px 0">Routing and data policies</summary>
+  <div class="form-row">
+    <label for="node-input-sort">Prefer</label>
+    <select id="node-input-sort" style="width: 70%">
+      <option value="auto">Gateway default</option>
+      <option value="price">Lowest price</option>
+      <option value="latency">Lowest latency</option>
+      <option value="throughput">Highest throughput</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <label style="width: auto" for="node-input-noFallback">
+      <input type="checkbox" id="node-input-noFallback" style="width: auto; margin: 0 6px 0 0" />
+      Disable provider fallbacks
+    </label>
+  </div>
+  <div class="form-row">
+    <label style="width: auto" for="node-input-zdr">
+      <input type="checkbox" id="node-input-zdr" style="width: auto; margin: 0 6px 0 0" />
+      Require zero provider retention
+    </label>
+  </div>
+  <div class="form-row">
+    <label style="width: auto" for="node-input-noTrain">
+      <input type="checkbox" id="node-input-noTrain" style="width: auto; margin: 0 6px 0 0" />
+      Exclude training on request data
+    </label>
+  </div>
+  <div class="form-tips">
+    Set mandatory limits on the key or workspace. Requests fail if no route meets all rules.
+  </div>
+</details>
+</script>
+
+<script type="text/html" data-help-name="tokenlane-account">
+<p>Stores a Tokenlane inference key in Node-RED credentials for use by multiple nodes.</p>
+<p>
+  Use a separate key per environment and a spending limit. Configure a persistent credential secret on
+  the runtime. Never pass keys as message properties.
+</p>
+</script>
+
+<script type="text/html" data-help-name="tokenlane">
+<p>Processes a text, document or voice note using a selected Tokenlane model.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+  <dt>
+    payload
+    <span class="property-type">string | Buffer | object</span>
+  </dt>
+  <dd>
+    Use text for chat, redaction and embeddings. Read PDF and Transcribe audio accept a Buffer up to 25
+    MiB. Rerank expects
+    <code>{"query":"pump","documents":["valve","pump"]}</code>
+    .
+  </dd>
+</dl>
+<h3>Outputs</h3>
+<dl class="message-properties">
+  <dt>
+    payload
+    <span class="property-type">string | array</span>
+  </dt>
+  <dd>
+    Chat answer, masked text, PDF Markdown or transcript. Embed returns a vector. Rerank returns a list
+    of
+    <code>{index, text, score}</code>
+    objects.
+  </dd>
+  <dt>
+    tokenlane
+    <span class="property-type">object</span>
+  </dt>
+  <dd>
+    Model and available usage data. OCR includes
+    <code>pages</code>
+    , redaction includes
+    <code>matches</code>
+    .
+  </dd>
+</dl>
+<h3>Details</h3>
+<p>
+  Use the public model picker or enter an exact ID. Your key and workspace still determine access. Each
+  message makes one billed request. The gateway may try fallback providers if allowed.
+</p>
+<p>
+  Use a Catch node for errors. Input and other message properties may remain visible in Node-RED. The
+  redaction detector receives the original input and can miss sensitive data. The optional guard checks
+  for a changed result with findings and no remaining @ sign.
+</p>
+<h3>References</h3>
+<ul>
+  <li><a href="https://tokenlane.de/docs/guides/privacy-and-compliance">Data policies</a></li>
+  <li><a href="https://tokenlane.de/models">Model catalog</a></li>
+</ul>
+</script>
+
+<script type="text/html" data-help-name="tokenlane-decision">
+<p>Chooses a category for a text and sends uncertain decisions to a separate review output.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+  <dt>
+    payload
+    <span class="property-type">string</span>
+  </dt>
+  <dd>
+    The text to classify. Keep a ticket reference in a separate field such as
+    <code>msg.ticketId</code>
+    .
+  </dd>
+</dl>
+<h3>Outputs</h3>
+<ol class="node-ports">
+  <li>
+    At or above threshold
+    <dl class="message-properties">
+      <dt>
+        payload
+        <span class="property-type">string</span>
+      </dt>
+      <dd>A configured category ID. Route with a Switch node.</dd>
+    </dl>
+  </li>
+  <li>
+    Manual review
+    <dl class="message-properties">
+      <dt>
+        payload
+        <span class="property-type">string</span>
+      </dt>
+      <dd>The suggested ID for a decision below your threshold.</dd>
+    </dl>
+  </li>
+</ol>
+<h3>Details</h3>
+<p>
+  Both outputs include
+  <code>msg.tokenlane.confidence</code>
+  (0 to 1),
+  <code>needsReview</code>
+  , the model and available usage. Use distinct labels that start with a letter and contain only letters,
+  digits and underscores. Include a catch-all category for ambiguous input.
+</p>
+<p>
+  The threshold is inclusive. A score of 0.80 with a threshold of 0.80 goes to output 1. Confidence is a
+  model estimate. Review consequential decisions. Invalid results trigger a Catch node, never an
+  assignment.
+</p>
+<h3>References</h3>
+<ul>
+  <li><a href="https://tokenlane.de/models/tokenlane/decisions">Tokenlane Decisions</a></li>
+</ul>
+</script>

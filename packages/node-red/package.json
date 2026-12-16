@@ -1,0 +1,47 @@
+{
+  "name": "@tokenlane/node-red",
+  "version": "0.1.0",
+  "description": "Node-RED nodes for Tokenlane chat, PDF OCR, transcription, redaction, embeddings and confidence-based routing.",
+  "license": "MIT",
+  "author": "Tokenlane",
+  "homepage": "https://github.com/dpa-plus/tokenlane-integrations/tree/main/packages/node-red",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dpa-plus/tokenlane-integrations.git",
+    "directory": "packages/node-red"
+  },
+  "bugs": {
+    "url": "https://github.com/dpa-plus/tokenlane-integrations/issues"
+  },
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "keywords": [
+    "node-red",
+    "tokenlane",
+    "classification",
+    "ocr",
+    "transcription",
+    "redaction",
+    "embeddings",
+    "reranking",
+    "ai"
+  ],
+  "files": [
+    "nodes",
+    "examples",
+    "CHANGELOG.md"
+  ],
+  "node-red": {
+    "version": ">=4.0.0",
+    "nodes": {
+      "tokenlane": "nodes/tokenlane.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
