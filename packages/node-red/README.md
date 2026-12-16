@@ -4,13 +4,11 @@ Use the **Tokenlane AI** node to process a message, PDF or recording. Use **Toke
 
 ## Install
 
-Requires Node.js 22.9 or later and Node-RED 4 or 5. Search for **@tokenlane/node-red** in **Manage palette → Install**, or run this in the Node-RED user directory and restart Node-RED:
+Requires Node.js 22.9 or later and Node-RED 4 or 5. Find [@tokenlane/node-red in the Flow Library](https://flows.nodered.org/node/@tokenlane/node-red). Search for **@tokenlane/node-red** under **Manage palette → Install**, or run the following command in your Node-RED user directory and restart Node-RED.
 
 ~~~sh
 npm install @tokenlane/node-red
 ~~~
-
-If the palette index has not refreshed yet, build from source with **npm pack** in **packages/node-red** and install the archive as described below.
 
 The nodes are MIT-licensed. Model calls use your [Tokenlane business workspace](https://tokenlane.de/) and incur charges. The package has no additional runtime dependencies.
 

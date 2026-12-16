@@ -89,17 +89,9 @@
       });
   }
 
-  function defaults() {
-    return {
-      name: { value: '' },
-      account: { type: 'tokenlane-account', required: true },
-      model: { value: '', required: true, validate: (v) => typeof v === 'string' && /^\S+$/.test(v) },
-      instructions: { value: '' },
-      sort: { value: 'auto' },
-      noFallback: { value: false },
-      zdr: { value: false },
-      noTrain: { value: false },
-    };
+  // The Flow Library reads property names from the defaults object literal of each node.
+  function modelField() {
+    return { value: '', required: true, validate: (v) => typeof v === 'string' && /^\S+$/.test(v) };
   }
 
   RED.nodes.registerType('tokenlane-account', {
@@ -115,7 +107,15 @@
     category: 'Tokenlane',
     color: '#B5D2E0',
     icon: 'tokenlane.svg',
-    defaults: Object.assign(defaults(), {
+    defaults: {
+      name: { value: '' },
+      account: { type: 'tokenlane-account', required: true },
+      model: modelField(),
+      sort: { value: 'auto' },
+      noFallback: { value: false },
+      zdr: { value: false },
+      noTrain: { value: false },
+      instructions: { value: '' },
       operation: { value: 'chat', required: true },
       maxTokens: {
         value: '',
@@ -125,7 +125,7 @@
       language: { value: '' },
       topN: { value: 3, validate: (v) => Number.isSafeInteger(Number(v)) && Number(v) > 0 },
       requireMatch: { value: true },
-    }),
+    },
     inputs: 1,
     outputs: 1,
     paletteLabel: 'Tokenlane AI',
@@ -146,7 +146,14 @@
     category: 'Tokenlane',
     color: '#B5D2E0',
     icon: 'tokenlane.svg',
-    defaults: Object.assign(defaults(), {
+    defaults: {
+      name: { value: '' },
+      account: { type: 'tokenlane-account', required: true },
+      model: modelField(),
+      sort: { value: 'auto' },
+      noFallback: { value: false },
+      zdr: { value: false },
+      noTrain: { value: false },
       instructions: { value: 'Which team should review this note?', required: true },
       threshold: {
         value: 0.8,
@@ -171,7 +178,7 @@
           );
         },
       },
-    }),
+    },
     inputs: 1,
     outputs: 2,
     outputLabels: ['At or above threshold', 'Manual review'],

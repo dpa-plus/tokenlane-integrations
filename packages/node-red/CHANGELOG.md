@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Expose both nodes’ configuration fields to the Flow Library parser.
+- Add palette search terms for LLMs, AI gateways and PII masking.
+
 ## 0.1.0
 
 - Add a Tokenlane AI node for chat, text redaction, document OCR, transcription, embeddings and reranking.
